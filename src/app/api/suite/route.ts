@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { SUITE_EVENTS } from "@/server/suite";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,8 @@ export function GET() {
       comments: "POST /api/issues/{id|KEY-12}/comments",
       epics: "POST /api/projects/{KEY}/epics, PATCH|DELETE /api/epics/{id}",
       mine: "GET /api/my-issues",
+      sync: "POST /api/suite/sync",
     },
-    events: ["project.created", "project.updated", "project.deleted", "issue.created", "issue.updated", "issue.deleted", "issue.commented", "comment.updated", "epic.created", "epic.updated", "epic.deleted"],
+    events: SUITE_EVENTS,
   });
 }

@@ -19,23 +19,25 @@ async function read(req: Request, id: string) {
 
 /** Adds a dependency: this ticket is blocked by another ({ blockedBy }) or blocks another ({ blocks }). */
 export async function POST(req: Request, { params }: Ctx) {
-  if (!(await currentUser())) return unauthorized();
+  const me = await currentUser();
+  if (!me) return unauthorized();
   const link = await read(req, (await params).id);
   if (link instanceof NextResponse) return link;
   if (wouldBlockLoop(link.blocker.id, link.blocked.id)) return fail("Cette dépendance ferait une boucle");
   addLink(link.blocker.id, link.blocked.id);
   const issue = getIssue(link.issue.id)!;
-  emit({ type: "project", projectId: issue.projectId }, "issue.updated", { issue, changed: ["blockedBy", "blocks"], previous: {} });
+  emit({ type: "project", projectId: issue.projectId }, "issue.updated", { issue, changed: ["blockedBy", "blocks"], previous: {} }, me.id);
   return NextResponse.json(issue);
 }
 
 /** Removes a dependency (same body as POST). */
 export async function DELETE(req: Request, { params }: Ctx) {
-  if (!(await currentUser())) return unauthorized();
+  const me = await currentUser();
+  if (!me) return unauthorized();
   const link = await read(req, (await params).id);
   if (link instanceof NextResponse) return link;
   removeLink(link.blocker.id, link.blocked.id);
   const issue = getIssue(link.issue.id)!;
-  emit({ type: "project", projectId: issue.projectId }, "issue.updated", { issue, changed: ["blockedBy", "blocks"], previous: {} });
+  emit({ type: "project", projectId: issue.projectId }, "issue.updated", { issue, changed: ["blockedBy", "blocks"], previous: {} }, me.id);
   return NextResponse.json(issue);
 }

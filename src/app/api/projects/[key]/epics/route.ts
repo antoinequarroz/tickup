@@ -8,7 +8,8 @@ import { validEpicState } from "@/server/validate";
 type Ctx = { params: Promise<{ key: string }> };
 
 export async function POST(req: Request, { params }: Ctx) {
-  if (!(await currentUser())) return unauthorized();
+  const me = await currentUser();
+  if (!me) return unauthorized();
   const project = getProject((await params).key);
   if (!project) return fail("Projet introuvable", 404);
   const data = await body(req);
@@ -21,6 +22,6 @@ export async function POST(req: Request, { params }: Ctx) {
   const description = typeof data.description === "string" ? data.description.slice(0, MAX_DESCRIPTION) : "";
   const id = addEpic(project.id, { name, description, state: data.state as never, startDate, targetDate });
   const epic = listEpics(project.id).find((e) => e.id === id);
-  emit({ type: "project", projectId: project.id }, "epic.created", { project: { id: project.id, key: project.key }, epic });
+  emit({ type: "project", projectId: project.id }, "epic.created", { project: { id: project.id, key: project.key }, epic }, me.id);
   return NextResponse.json(epic);
 }

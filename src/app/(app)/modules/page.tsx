@@ -1,12 +1,14 @@
 "use client";
 
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, RefreshCw } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import { toast } from "sonner";
 import { ModulePicto } from "@/components/module-icon";
-import { Card, PageHeader } from "@/components/ui";
+import { Button, Card, PageHeader } from "@/components/ui";
 import { useApp } from "@/lib/store";
 import type { ModuleInfo } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { api, cn } from "@/lib/utils";
 
 const STATUS: Record<ModuleInfo["status"], { label: string; className: string }> = {
   core: { label: "Actif", className: "bg-accent-soft text-accent" },
@@ -15,7 +17,7 @@ const STATUS: Record<ModuleInfo["status"], { label: string; className: string }>
 };
 
 export default function ModulesPage() {
-  const { modules, integrations } = useApp();
+  const { me, modules, integrations } = useApp();
   return (
     <>
       <PageHeader title="Suite" subtitle="TickUp est le module de gestion de projet de la suite. Cordée en est la base." />
@@ -62,7 +64,14 @@ export default function ModulesPage() {
           <h2 className="text-[15px] font-medium">Échanges avec la suite</h2>
           <Line on={integrations.compte} title="Compte Postmelo" text="On entre dans TickUp avec son Compte Postmelo, le même pour tous les outils. Le mot de passe TickUp reste en secours." off="Définis COMPTE_URL, COMPTE_CLIENT_SECRET (32 caractères au moins) et APP_URL dans .env pour l'activer." />
           <Line on={integrations.apiToken} title="API entrante" text="Les autres outils (Cordée, Hermes, Claude Code, un script) créent et lisent des tickets avec « Authorization: Bearer API_TOKEN »." off="Définis API_TOKEN (24 caractères au moins) dans .env pour l'ouvrir." />
-          <Line on={integrations.webhook} title="Événements sortants" text="Chaque ticket créé, modifié, commenté ou supprimé est envoyé en JSON à SUITE_WEBHOOK_URL." off="Définis SUITE_WEBHOOK_URL dans .env pour prévenir un autre outil à chaque changement." />
+          <Line
+            on={integrations.webhook}
+            title="Événements sortants"
+            text="Chaque ticket créé, modifié, commenté ou supprimé est envoyé en JSON à SUITE_WEBHOOK_URL. Branché sur Lamio, chaque projet y a son canal."
+            off="Définis SUITE_WEBHOOK_URL dans .env pour prévenir un autre outil à chaque changement (Lamio : un canal par projet)."
+          >
+            {integrations.webhook && me.role === "admin" && <SyncButton />}
+          </Line>
           <Line
             on={integrations.github}
             title="GitHub"
@@ -78,7 +87,7 @@ export default function ModulesPage() {
   );
 }
 
-function Line({ on, title, text, off }: { on: boolean; title: string; text: string; off: string }) {
+function Line({ on, title, text, off, children }: { on: boolean; title: string; text: string; off: string; children?: React.ReactNode }) {
   return (
     <div className="flex gap-3">
       <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", on ? "bg-ink" : "border border-ink-3")} />
@@ -87,7 +96,30 @@ function Line({ on, title, text, off }: { on: boolean; title: string; text: stri
           {title} <span className="font-normal text-ink-3">· {on ? "active" : "inactive"}</span>
         </p>
         <p className="text-[12.5px] text-ink-3">{on ? text : off}</p>
+        {children}
       </div>
     </div>
+  );
+}
+
+/** Sends every project to SUITE_WEBHOOK_URL: the other tool catches up (Lamio creates the missing channels), and we see if it answers. */
+function SyncButton() {
+  const [busy, setBusy] = useState(false);
+  const sync = async () => {
+    setBusy(true);
+    try {
+      const r = await api<{ message: string | null }>("/api/suite/sync", { method: "POST" });
+      toast.success("Projets envoyés", { description: r.message ?? "L'outil d'en face a bien reçu la liste." });
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Button size="sm" className="mt-2" onClick={sync} disabled={busy}>
+      <RefreshCw className={cn("size-3.5", busy && "animate-spin")} />
+      Synchroniser les projets
+    </Button>
   );
 }

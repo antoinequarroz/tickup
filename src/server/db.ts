@@ -380,6 +380,11 @@ type StatusRow = { id: string; project_id: string; name: string; category: Statu
 const toStatus = (r: StatusRow): Status => ({ id: r.id, projectId: r.project_id, name: r.name, category: r.category, position: r.position });
 export const listStatuses = (projectId: string) => (db().prepare("select * from statuses where project_id = ? order by position").all(projectId) as StatusRow[]).map(toStatus);
 
+export function getStatus(id: string): Status | null {
+  const r = db().prepare("select * from statuses where id = ?").get(id) as StatusRow | undefined;
+  return r ? toStatus(r) : null;
+}
+
 export function addStatus(projectId: string, name: string, category: StatusCategory): string {
   const id = newId();
   const max = (db().prepare("select coalesce(max(position), -1) as m from statuses where project_id = ?").get(projectId) as { m: number }).m;

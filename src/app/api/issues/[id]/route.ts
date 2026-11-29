@@ -37,10 +37,11 @@ export async function PATCH(req: Request, { params }: Ctx) {
 }
 
 export async function DELETE(_req: Request, { params }: Ctx) {
-  if (!(await currentUser())) return unauthorized();
+  const me = await currentUser();
+  if (!me) return unauthorized();
   const issue = getIssue((await params).id);
   if (!issue) return fail("Ticket introuvable", 404);
   deleteIssue(issue.id);
-  emit({ type: "project", projectId: issue.projectId }, "issue.deleted", { issue });
+  emit({ type: "project", projectId: issue.projectId }, "issue.deleted", { issue }, me.id);
   return NextResponse.json({ ok: true });
 }
