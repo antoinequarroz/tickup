@@ -88,6 +88,7 @@ curl https://tickup.postmelo.ch/api/issues/POD-12 -H "Authorization: Bearer $API
 | `POST /api/issues/{id ou CLÉ-12}/comments` | Commenter |
 | `PATCH, DELETE /api/comments/{id}` | Corriger son commentaire (`{ "body": "…" }`, il s'affiche « modifié »), le supprimer |
 | `POST /api/projects/{CLÉ}/epics`, `PATCH, DELETE /api/epics/{id}` | Epics |
+| `POST /api/suite/sync` | Admins : envoie tous les projets à `SUITE_WEBHOOK_URL` (`projects.sync`) et rend la réponse |
 | `GET /api/my-issues` | Mes tickets ouverts |
 | `GET /api/notifications`, `POST /api/notifications/read` | Mes notifications ; `{ "ids": [...] }` ou `{ "all": true }` pour les marquer lues |
 | `GET, PUT /api/issues/{id ou CLÉ-12}/watch` | Suivre un ticket : `{ "watching": true }` |
@@ -97,7 +98,7 @@ Le jeton agit au nom du premier compte administrateur.
 
 ### 3. Les événements (TickUp prévient les autres outils)
 
-Avec `SUITE_WEBHOOK_URL`, chaque changement est envoyé en `POST` JSON à cette adresse :
+Avec `SUITE_WEBHOOK_URL`, chaque changement est envoyé en `POST` JSON à cette adresse (avec `Authorization: Bearer <SUITE_WEBHOOK_TOKEN>` si ce jeton est défini) :
 
 ```json
 {
@@ -105,11 +106,21 @@ Avec `SUITE_WEBHOOK_URL`, chaque changement est envoyé en `POST` JSON à cette 
   "event": "issue.updated",
   "at": "2026-11-17T10:00:00.000Z",
   "appUrl": "https://tickup.postmelo.ch",
+  "project": { "id": "…", "key": "POD", "name": "Podcast", "archived": false, "url": "https://tickup.postmelo.ch/p/POD" },
+  "actor": { "id": "…", "name": "Ana Rossi" },
+  "url": "https://tickup.postmelo.ch/p/POD?issue=POD-12",
+  "text": "✅ Ana Rossi a terminé POD-12 · Montage épisode 4\nhttps://tickup.postmelo.ch/p/POD?issue=POD-12",
   "data": { "issue": { "ref": "POD-12", "title": "…" }, "changed": ["statusId"], "previous": { "statusId": "…" } }
 }
 ```
 
-Événements : `project.created|updated|deleted`, `issue.created|updated|deleted|commented`, `comment.updated`, `epic.created|updated|deleted`. L'envoi ne bloque jamais TickUp : si l'outil d'en face est éteint, l'événement est perdu.
+- `project`, `actor` (qui a fait le changement, une personne ou un agent ; `null` pour GitHub) et `url` évitent à l'outil d'en face de rappeler TickUp.
+- `text` est un message prêt à publier, en texte simple. Il vaut `null` quand le changement ne mérite pas de message : TickUp en écrit un pour un ticket créé, un changement de statut (terminé, annulé, déplacé), une attribution, un commentaire, un ticket ou un projet créé ou supprimé. Rien pour une description, une priorité, des dates, un réordonnancement.
+- `data` est l'événement brut.
+
+Événements : `project.created|updated|deleted`, `issue.created|updated|deleted|commented`, `comment.updated`, `epic.created|updated|deleted`, et `projects.sync` : le bouton « Synchroniser les projets » (page Suite, admins, ou `POST /api/suite/sync` avec le jeton d'API) envoie tous les projets dans `data.projects` et affiche la réponse de l'outil d'en face (`{ "message": "…" }` ou `{ "error": "…" }`). L'envoi ordinaire ne bloque jamais TickUp : si l'outil d'en face est éteint, TickUp abandonne au bout de 5 secondes et l'événement est perdu.
+
+**Un canal par projet dans Lamio.** Lamio reçoit ces événements sur `/api/hooks/tickup` et publie chaque `text` dans le canal du projet (`#projet-<nom>`), créé au premier message. Côté TickUp : `SUITE_WEBHOOK_URL=https://<ton-lamio>/api/hooks/tickup` et `SUITE_WEBHOOK_TOKEN=<jeton>`. Côté Lamio : `TICKUP_WEBHOOK_TOKEN=<le même jeton>` (24 caractères au moins, `openssl rand -base64 32`). Redémarre les deux, puis « Synchroniser les projets » crée d'un coup les canaux des projets actifs.
 
 ## Notifications
 

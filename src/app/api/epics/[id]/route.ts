@@ -8,7 +8,8 @@ import { validEpicState } from "@/server/validate";
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function PATCH(req: Request, { params }: Ctx) {
-  if (!(await currentUser())) return unauthorized();
+  const me = await currentUser();
+  if (!me) return unauthorized();
   const { id } = await params;
   const projectId = projectOf("epics", id);
   if (!projectId) return fail("Epic introuvable", 404);
@@ -22,17 +23,18 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const description = typeof data.description === "string" ? data.description.slice(0, MAX_DESCRIPTION) : undefined;
   updateEpic(id, { name, description, state: data.state as never, startDate, targetDate });
   const epic = listEpics(projectId).find((e) => e.id === id);
-  emit({ type: "project", projectId }, "epic.updated", { epic });
+  emit({ type: "project", projectId }, "epic.updated", { epic }, me.id);
   return NextResponse.json(epic);
 }
 
 /** Deletes an epic. Its tickets stay, without an epic. */
 export async function DELETE(_req: Request, { params }: Ctx) {
-  if (!(await currentUser())) return unauthorized();
+  const me = await currentUser();
+  if (!me) return unauthorized();
   const { id } = await params;
   const projectId = projectOf("epics", id);
   if (!projectId) return fail("Epic introuvable", 404);
   deleteEpic(id);
-  emit({ type: "project", projectId }, "epic.deleted", { epicId: id });
+  emit({ type: "project", projectId }, "epic.deleted", { epicId: id }, me.id);
   return NextResponse.json({ ok: true });
 }

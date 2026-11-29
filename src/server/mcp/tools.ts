@@ -469,14 +469,14 @@ export const TOOLS: Tool[] = [
     description: "Indique qu'un ticket en bloque un autre (même projet) : blocked ne peut pas avancer avant que blocker soit terminé. Visible sur le Gantt.",
     inputSchema: obj({ blocker: S.issue, blocked: S.issue }, ["blocker", "blocked"]),
     annotations: { ...WRITE, idempotentHint: true },
-    run: (a) => {
+    run: (a, me) => {
       const blocker = issue(a.blocker);
       const blocked = issue(a.blocked);
       if (blocker.projectId !== blocked.projectId) throw new ToolError("Les deux tickets doivent être dans le même projet.");
       if (blocker.id === blocked.id || wouldBlockLoop(blocker.id, blocked.id)) throw new ToolError("Cette dépendance ferait une boucle.");
       addLink(blocker.id, blocked.id);
       const updated = getIssue(blocked.id)!;
-      emit({ type: "project", projectId: updated.projectId }, "issue.updated", { issue: updated, changed: ["blockedBy", "blocks"], previous: {} });
+      emit({ type: "project", projectId: updated.projectId }, "issue.updated", { issue: updated, changed: ["blockedBy", "blocks"], previous: {} }, me.id);
       return { ok: true, blocker: blocker.ref, blocked: blocked.ref };
     },
   },
@@ -489,12 +489,12 @@ export const TOOLS: Tool[] = [
       ["project", "name"],
     ),
     annotations: WRITE,
-    run: (a) => {
+    run: (a, me) => {
       const p = project(a.project);
       const fields = epicFields(a, true);
       const id = addEpic(p.id, fields as Parameters<typeof addEpic>[1]);
       const epic = listEpics(p.id).find((e) => e.id === id);
-      emit({ type: "project", projectId: p.id }, "epic.created", { project: { id: p.id, key: p.key }, epic });
+      emit({ type: "project", projectId: p.id }, "epic.created", { project: { id: p.id, key: p.key }, epic }, me.id);
       return epic;
     },
   },
@@ -507,12 +507,12 @@ export const TOOLS: Tool[] = [
       ["project", "epic"],
     ),
     annotations: { ...WRITE, idempotentHint: true },
-    run: (a) => {
+    run: (a, me) => {
       const c = new Ctx(project(a.project));
       const id = c.epic(a.epic)!;
       updateEpic(id, epicFields(a, false));
       const epic = listEpics(c.p.id).find((e) => e.id === id);
-      emit({ type: "project", projectId: c.p.id }, "epic.updated", { epic });
+      emit({ type: "project", projectId: c.p.id }, "epic.updated", { epic }, me.id);
       return epic;
     },
   },
@@ -539,7 +539,7 @@ export const TOOLS: Tool[] = [
       if (!template) throw new ToolError("style : general, media ou software.");
       const created = createProject({ name, key, template, description: typeof a.description === "string" ? a.description.slice(0, 2000) : "", leadId: me.agent ? null : me.id });
       if (!created) throw new ToolError(`La clé ${key} est déjà prise.`);
-      emit({ type: "refresh" }, "project.created", { project: created });
+      emit({ type: "refresh" }, "project.created", { project: created }, me.id);
       return { key: created.key, name: created.name, style: created.template, url: `${appUrl()}/p/${created.key}` };
     },
   },

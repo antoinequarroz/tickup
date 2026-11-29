@@ -15,7 +15,8 @@ export async function GET(_req: Request, { params }: Ctx) {
 }
 
 export async function PATCH(req: Request, { params }: Ctx) {
-  if (!(await currentUser())) return unauthorized();
+  const me = await currentUser();
+  if (!me) return unauthorized();
   const project = getProject((await params).key);
   if (!project) return fail("Projet introuvable", 404);
   const data = await body(req);
@@ -33,7 +34,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   }
   updateProject(project.id, patch);
   const updated = getProject(project.id)!;
-  emit({ type: "refresh" }, "project.updated", { project: updated });
+  emit({ type: "refresh" }, "project.updated", { project: updated }, me.id);
   return NextResponse.json(updated);
 }
 
@@ -45,6 +46,6 @@ export async function DELETE(_req: Request, { params }: Ctx) {
   const project = getProject((await params).key);
   if (!project) return fail("Projet introuvable", 404);
   deleteProject(project.id);
-  emit({ type: "refresh" }, "project.deleted", { project });
+  emit({ type: "refresh" }, "project.deleted", { project }, me.id);
   return NextResponse.json({ ok: true });
 }

@@ -27,6 +27,6 @@ export async function POST(req: Request) {
   const description = typeof data.description === "string" ? data.description.slice(0, 2000) : "";
   const project = createProject({ name, key, template, description, leadId: me.id });
   if (!project) return fail(`La clé ${key} est déjà prise`, 409);
-  emit({ type: "refresh" }, "project.created", { project });
+  emit({ type: "refresh" }, "project.created", { project }, me.id);
   return NextResponse.json(project);
 }
