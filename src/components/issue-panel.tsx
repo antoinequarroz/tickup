@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowUpRight, Ban, Bell, BellOff, ChevronRight, GitBranch, GitCommitHorizontal, GitPullRequest, Copy, CornerLeftUp, Hash, Link2, Plus, Trash2, X } from "lucide-react";
+import { ArrowUpRight, Ban, StickyNote, Bell, BellOff, ChevronRight, GitBranch, GitCommitHorizontal, GitPullRequest, Copy, CornerLeftUp, Hash, Link2, Plus, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/store";
 import { branchName } from "@/lib/github";
+import { boardIds, boardPreviewUrl, boardUrl } from "@/lib/stickup";
 import type { Comment, GithubLink, Issue } from "@/lib/types";
 import { api, cn, relative } from "@/lib/utils";
 import { AssigneeField, DueField, EpicField, LabelsField, PriorityField, SprintField, StartField, StatusField, TypeField } from "./fields";
@@ -136,6 +137,7 @@ function IssueDetail({ issue }: { issue: Issue }) {
         <div className="scroll-thin min-w-0 flex-1 overflow-y-auto px-7 py-6 max-md:overflow-visible max-md:px-4">
           <Title issue={issue} onSave={(title) => change({ title })} />
           <Description issue={issue} onSave={(description) => change({ description })} />
+          <Boards text={issue.description} />
 
           <SubIssues parent={issue} subs={subs} />
           <Links issue={issue} />
@@ -477,6 +479,46 @@ function Github({ issueId }: { issueId: string }) {
         );
       })}
     </section>
+  );
+}
+
+/** The StickUp boards linked in the description, with their preview (see lib/stickup.ts). */
+function Boards({ text }: { text: string }) {
+  const { modules } = useApp();
+  const base = modules.find((m) => m.id === "tableaux" && m.status === "linked")?.url ?? "";
+  const ids = base ? boardIds(text, base) : [];
+  if (!ids.length) return null;
+  return (
+    <section className="mt-6">
+      <h3 className="border-b border-line pb-2 text-[13px] font-medium">Tableaux</h3>
+      <div className="mt-3 grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+        {ids.map((id) => (
+          <BoardCard key={id} href={boardUrl(base, id)} preview={boardPreviewUrl(base, id)} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function BoardCard({ href, preview }: { href: string; preview: string }) {
+  // No preview: not signed in to StickUp, no access to the board, or never opened yet.
+  const [failed, setFailed] = useState(false);
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className="group overflow-hidden rounded-[10px] border border-line bg-surface hover:border-line-strong">
+      <div className="flex aspect-[16/9] items-center justify-center bg-surface-2">
+        {failed ? (
+          <StickyNote className="size-6 text-ink-3" />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element -- an SVG from another tool of the suite, with the person's own session
+          <img src={preview} alt="" className="size-full object-contain" onError={() => setFailed(true)} />
+        )}
+      </div>
+      <div className="flex h-9 items-center gap-1.5 border-t border-line px-2.5 text-[12.5px] text-ink-2 group-hover:text-ink">
+        <StickyNote className="size-3.5 shrink-0" />
+        <span className="flex-1">Ouvrir dans StickUp</span>
+        <ArrowUpRight className="size-3.5 text-ink-3" />
+      </div>
+    </a>
   );
 }
 
