@@ -55,6 +55,8 @@ Trois liens, tous réglés dans `.env` (voir `.env.example`). L'état de chacun 
 
 Cordée liste TickUp dans ses modules. Il suffit de lui donner l'adresse : `TICKUP_URL=https://tickup.postmelo.ch` dans le `.env` de Cordée. Dans l'autre sens, `CORDEE_URL`, `CAIRN_URL`, etc. dans le `.env` de TickUp affichent les autres outils dans sa barre de gauche.
 
+**Les tableaux StickUp dans les tickets.** Avec `STICKUP_URL=https://stickup.postmelo.ch`, un lien vers un tableau StickUp dans la description d'un ticket s'affiche sous elle avec l'aperçu du tableau (section « Tableaux »). C'est le cas des tickets que StickUp crée à partir de post-it : leur description finit par le lien du tableau. L'aperçu vient de StickUp, avec la session StickUp de la personne qui regarde : sans accès au tableau, elle voit un simple lien.
+
 ### Les agents IA (serveur MCP)
 
 TickUp a son propre serveur MCP à l'adresse `https://tickup.postmelo.ch/mcp` (Streamable HTTP, sans état). Claude, Alfred, Claude Code ou tout agent compatible MCP peut y lire les projets, chercher, créer, modifier, déplacer et commenter des tickets, créer des epics et des projets. Chaque agent a son propre compte (« Claude », « Alfred ») : ses tickets et ses commentaires portent son nom, et on peut lui assigner un ticket.
