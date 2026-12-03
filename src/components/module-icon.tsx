@@ -24,6 +24,7 @@ const PICTOS: Record<string, string> = {
   publication: "metricove",
   agenda: "alfred",
   studio: "nino",
+  board: "stickup",
 };
 
 /** The tool's own picto when the kit has one, otherwise its generic icon. */
