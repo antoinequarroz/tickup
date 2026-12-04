@@ -66,6 +66,14 @@ const MODULES: ModuleDef[] = [
     icon: "studio",
     env: "NINO_URL",
   },
+  {
+    id: "suivi",
+    name: "Orbi",
+    role: "Suivi et alertes",
+    description: "Erreurs, disponibilité et statistiques de toute la suite, au même endroit.",
+    icon: "monitoring",
+    env: "ORBI_URL",
+  },
 ];
 
 const validUrl = (value: string | undefined) => (value && /^https?:\/\//.test(value) ? value : undefined);

@@ -1,5 +1,5 @@
 import { BrandIcon } from "./logo";
-import { CalendarDays, Clapperboard, FileText, KanbanSquare, LayoutGrid, MessagesSquare, Send, StickyNote, type LucideProps } from "lucide-react";
+import { CalendarDays, Activity, Clapperboard, FileText, KanbanSquare, LayoutGrid, MessagesSquare, Send, StickyNote, type LucideProps } from "lucide-react";
 
 const ICONS: Record<string, React.ComponentType<LucideProps>> = {
   projects: KanbanSquare,
@@ -8,6 +8,7 @@ const ICONS: Record<string, React.ComponentType<LucideProps>> = {
   publication: Send,
   agenda: CalendarDays,
   studio: Clapperboard,
+  monitoring: Activity,
   board: StickyNote,
 };
 
@@ -24,6 +25,7 @@ const PICTOS: Record<string, string> = {
   publication: "metricove",
   agenda: "alfred",
   studio: "nino",
+  monitoring: "orbi",
   board: "stickup",
 };
 
